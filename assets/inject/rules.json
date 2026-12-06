@@ -1,0 +1,305 @@
+{
+  "_doc": "Insta hide/block rules. See README.md 'Updating the rules'. Each rule becomes a toggle in Settings, grouped by 'group'. Selectors must use stable attributes only (href, aria-label, role, alt, text) and never Instagram's generated class names.",
+  "rules": [
+    {
+      "id": "stories_bar",
+      "group": "Feed",
+      "title": "Stories bar",
+      "description": "The row of story circles at the top of the feed.",
+      "default": false,
+      "hide": [
+        {
+          "css": "main a[href^=\"/stories/\"]:not([href^=\"/stories/highlights/\"])",
+          "exclude": "article",
+          "target": "group"
+        },
+        {
+          "css": "main [aria-label^=\"Story by\"]",
+          "exclude": "article",
+          "target": "group"
+        }
+      ]
+    },
+    {
+      "id": "suggested_posts",
+      "group": "Feed",
+      "title": "Suggested posts",
+      "description": "Posts from accounts you don't follow. The Feed tab already opens the following-only feed; this catches anything that slips through.",
+      "default": false,
+      "hide": [
+        {
+          "text": [
+            "Suggested for you",
+            "Suggested posts",
+            "Suggested"
+          ],
+          "target": {
+            "closest": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "suggested_people",
+      "group": "Feed",
+      "title": "Suggested accounts / friends",
+      "description": "\"Suggestions for you\" blocks with people to follow.",
+      "default": false,
+      "hide": [
+        {
+          "css": "a[href^=\"/explore/people/\"]",
+          "target": {
+            "siblingOf": "article"
+          }
+        },
+        {
+          "text": [
+            "Suggestions for you",
+            "People you may know"
+          ],
+          "exclude": "article",
+          "target": {
+            "siblingOf": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "suggested_reels",
+      "group": "Feed",
+      "title": "Suggested reels in feed",
+      "description": "Reels carousels from accounts you don't follow.",
+      "default": false,
+      "hide": [
+        {
+          "text": [
+            "Suggested reels",
+            "Suggested Reels",
+            "Reels for you"
+          ],
+          "target": {
+            "siblingOf": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ads_feed",
+      "group": "Feed",
+      "title": "Ads in feed",
+      "description": "Posts labelled Sponsored or Ad.",
+      "default": false,
+      "hide": [
+        {
+          "text": [
+            "Sponsored",
+            "Ad"
+          ],
+          "target": {
+            "closest": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "feed_reels",
+      "group": "Feed",
+      "title": "Reels from people you follow",
+      "description": "Hide reel posts in the feed and keep photos only.",
+      "default": false,
+      "hide": [
+        {
+          "css": "article a[href^=\"/reel/\"]",
+          "target": {
+            "closest": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reels_ads",
+      "group": "Reels",
+      "title": "Ads in reels",
+      "description": "Sponsored reels in the reels viewer.",
+      "default": false,
+      "onlyOn": "^/reels?/",
+      "hide": [
+        {
+          "text": [
+            "Sponsored",
+            "Ad"
+          ],
+          "target": "screen"
+        }
+      ]
+    },
+    {
+      "id": "reels_friends_tab",
+      "group": "Reels",
+      "title": "Friends tab on the reels page",
+      "description": "The Friends tab next to Reels. Unverified on mobile web: if it stays visible, use \"Hide something on the page\".",
+      "default": false,
+      "onlyOn": "^/reels/",
+      "hide": [
+        {
+          "css": "a[href^=\"/reels/friends\"]"
+        },
+        {
+          "css": "[role=\"tab\"][aria-label=\"Friends\"]"
+        },
+        {
+          "text": [
+            "Friends"
+          ],
+          "scope": "[role=\"tablist\"]",
+          "target": {
+            "closest": "[role=\"tab\"], a, [role=\"button\"]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "notes_bar",
+      "group": "Chat",
+      "title": "Notes & shared songs bar",
+      "description": "The row of notes and songs above your chats.",
+      "default": false,
+      "onlyOn": "^/direct/inbox",
+      "hide": [
+        {
+          "text": [
+            "Your note",
+            "Leave a note",
+            "Share a note",
+            "Note..."
+          ],
+          "target": {
+            "siblingOf": "a[href^=\"/direct/t/\"], [role=\"listitem\"]"
+          }
+        },
+        {
+          "css": "main [aria-label*=\"note\" i][role=\"button\"]",
+          "target": "group"
+        }
+      ]
+    },
+    {
+      "id": "instants",
+      "group": "Chat",
+      "title": "Instants",
+      "description": "The Instants row in chat. It may not exist on mobile web: if you see it, use \"Hide something on the page\".",
+      "default": false,
+      "onlyOn": "^/direct/",
+      "hide": [
+        {
+          "text": [
+            "Instants",
+            "Instant"
+          ],
+          "target": {
+            "siblingOf": "a[href^=\"/direct/t/\"], [role=\"listitem\"]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "comments",
+      "group": "Comments",
+      "title": "Comments",
+      "description": "Hide comment buttons, previews and the comment box, and block comment pages.",
+      "default": false,
+      "hide": [
+        {
+          "css": "svg[aria-label=\"Comment\"]",
+          "target": {
+            "closest": "[role=\"button\"], button, a"
+          }
+        },
+        {
+          "css": "a[href*=\"/comments/\"]"
+        },
+        {
+          "css": "textarea[aria-label^=\"Add a comment\"]",
+          "target": {
+            "closest": "form"
+          }
+        }
+      ],
+      "block": [
+        "^/p/[^/]+/comments/",
+        "^/reels?/[^/]+/comments/"
+      ]
+    },
+    {
+      "id": "block_reels",
+      "group": "Block sections",
+      "title": "Block Reels",
+      "description": "Hide reels links and refuse to open the reels feed. Reels friends send you in chat still open.",
+      "default": false,
+      "hide": [
+        {
+          "css": "a[href^=\"/reels/\"]"
+        }
+      ],
+      "block": [
+        "^/reels/"
+      ]
+    },
+    {
+      "id": "block_explore",
+      "group": "Block sections",
+      "title": "Block Explore",
+      "description": "Hide the Explore grid. Search still works from a Search tab.",
+      "default": false,
+      "hide": [
+        {
+          "css": "a[href=\"/explore/\"]"
+        }
+      ],
+      "block": [
+        "^/explore/(?!search/)"
+      ]
+    },
+    {
+      "id": "block_stories",
+      "group": "Block sections",
+      "title": "Block Stories",
+      "description": "Refuse to open any story, including ones shared in chat.",
+      "default": false,
+      "hide": [
+        {
+          "css": "a[href^=\"/stories/\"]"
+        }
+      ],
+      "block": [
+        "^/stories/"
+      ]
+    },
+    {
+      "id": "threads_button",
+      "group": "Profiles",
+      "title": "Threads button",
+      "description": "The @ Threads link on profiles and anywhere else Instagram shows it. On unless you turn it off.",
+      "default": true,
+      "hide": [
+        {
+          "css": "a[href*=\"threads.net\"], a[href*=\"threads.com\"]",
+          "target": "self"
+        }
+      ]
+    },
+    {
+      "id": "highlights",
+      "group": "Profiles",
+      "title": "Story highlights",
+      "description": "The highlights row on profiles.",
+      "default": false,
+      "hide": [
+        {
+          "css": "main a[href^=\"/stories/highlights/\"]",
+          "target": "group"
+        }
+      ]
+    }
+  ]
+}
