@@ -438,12 +438,23 @@
     return cs.borderTopWidth !== '0px' || cs.borderBottomWidth !== '0px' || cs.boxShadow !== 'none' ||
       (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent');
   }
+  // Instagram's tab bar and app banners are pinned to the screen. Feed posts
+  // scroll with the page: they're never touched here, or posts that are still
+  // loading (empty placeholders) would be hidden and the feed would jump.
+  function isPinned(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const pos = getComputedStyle(n).position;
+      if (pos === 'fixed' || pos === 'sticky') return true;
+    }
+    return false;
+  }
+
   function hideBarLeftovers() {
     const H = window.innerHeight, W = window.innerWidth;
     // Wrappers left around what we already hid (can be just 1px tall).
     document.querySelectorAll('[data-insta-core="hide"]').forEach(function (hidden) {
       for (let p = hidden.parentElement; p; p = p.parentElement) {
-        if (['BODY', 'HTML', 'MAIN'].includes(p.tagName) || p.hasAttribute('data-insta-core')) break;
+        if (['BODY', 'HTML', 'MAIN', 'ARTICLE'].includes(p.tagName) || p.hasAttribute('data-insta-core')) break;
         const r = p.getBoundingClientRect();
         if (r.width < W * 0.9 || r.height > 160 || !looksEmpty(p)) break;
         if (drawsSomething(p)) markCore(p);
@@ -461,6 +472,7 @@
           if (r.width < W * 0.9 || r.height > 160) return;
           // Leave anything you can read, tap, type in or watch.
           if (el.matches('input, textarea, [contenteditable], video, img') || !looksEmpty(el)) return;
+          if (el.closest('article') || !isPinned(el)) return;
           if (drawsSomething(el)) markCore(el);
         });
       });
@@ -762,8 +774,14 @@
       (cfg.blockPatterns || []).forEach(function (p) {
         try { blockRegexes.push(new RegExp(p)); } catch (e) { console.warn('[Insta] bad pattern', p); }
       });
-      // Clear old marks so rules that were just turned off stop hiding.
-      document.querySelectorAll('[data-insta-hide]').forEach((el) => el.removeAttribute('data-insta-hide'));
+      // Clear marks of rules that were just turned off. Marks of rules still
+      // on stay, so hidden posts don't flash back in (and shift the feed).
+      const on = new Set(cfg.rules.map((r) => r.id));
+      document.querySelectorAll('[data-insta-hide]').forEach(function (el) {
+        const keep = el.getAttribute('data-insta-hide').split(' ').filter((id) => on.has(id));
+        if (keep.length) el.setAttribute('data-insta-hide', keep.join(' '));
+        else el.removeAttribute('data-insta-hide');
+      });
       if (baseCss != null) setStyle('insta-base', baseCss);
       setStyle('insta-rules', buildCss());
       if (cfg.grayscale) document.documentElement.setAttribute('data-insta-grayscale', '');
@@ -772,6 +790,22 @@
     },
     isBlocked: isBlocked,
     fillLogin: fillLogin,
+    // Tells Flutter (message "ready") once the page has drawn its content and
+    // the rules have run, so the loading screen can lift. Gives up waiting
+    // after 4 s and reports ready anyway.
+    whenReady: function () {
+      const start = Date.now();
+      (function check() {
+        const main = document.querySelector('main');
+        const drawn = (main && main.querySelector('article, img, video, a[href]')) || loginInputs();
+        if (drawn || Date.now() - start > 4000) {
+          scan();
+          requestAnimationFrame(function () { notify({ type: 'ready' }); });
+        } else {
+          setTimeout(check, 100);
+        }
+      })();
+    },
     startPicker: function () {
       stopPicker();
       picker = { anchor: null, desc: null, up: 0 };

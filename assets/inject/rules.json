@@ -24,7 +24,7 @@
       "id": "suggested_posts",
       "group": "Feed",
       "title": "Suggested posts",
-      "description": "Posts from accounts you don't follow. The Feed tab already opens the following-only feed; this catches anything that slips through.",
+      "description": "Posts from accounts you don't follow.",
       "default": false,
       "hide": [
         {

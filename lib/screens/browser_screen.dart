@@ -40,7 +40,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
   String? _baseCss;
 
   String? _selectedTabId;
-  int _progress = 0;
+
+  /// Covers the page with a spinner from the moment a page starts loading
+  /// until inject.js says it has drawn its content (message "ready").
+  bool _loading = true;
+  Timer? _loadingTimeout;
   bool _locked = false;
 
   /// In a chat thread the tab bar hides, like in Instagram's app, so the
@@ -78,6 +82,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
   void dispose() {
     _settings.removeListener(_onSettingsChanged);
     widget.usage.removeListener(_checkLock);
+    _loadingTimeout?.cancel();
     super.dispose();
   }
 
@@ -102,8 +107,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: _onNavigationRequest,
-          onProgress: (p) => setState(() => _progress = p),
-          onPageFinished: (_) => _inject(),
+          onPageStarted: (_) => _setLoading(true),
+          onPageFinished: (_) async {
+            await _inject();
+            await _js('window.__insta.whenReady()');
+          },
           onUrlChange: _onUrlChange,
         ),
       );
@@ -162,6 +170,18 @@ class _BrowserScreenState extends State<BrowserScreen> {
     } catch (e) {
       debugPrint('Inject failed: $e');
     }
+  }
+
+  void _setLoading(bool loading) {
+    _loadingTimeout?.cancel();
+    // Never leave the spinner up for good if "ready" doesn't arrive.
+    if (loading) {
+      _loadingTimeout = Timer(
+        const Duration(seconds: 10),
+        () => _setLoading(false),
+      );
+    }
+    if (loading != _loading && mounted) setState(() => _loading = loading);
   }
 
   Future<void> _js(String code) async {
@@ -232,6 +252,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   Future<void> _openTab(TabDestination tab) async {
     setState(() => _selectedTabId = tab.id);
+    _setLoading(true); // spinner right away, before the request goes out
     await _web.loadRequest(tab.uri(_settings.username));
   }
 
@@ -247,6 +268,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
       return;
     }
     switch (msg['type']) {
+      case 'ready':
+        _setLoading(false);
       case 'blocked':
         _showBlocked(msg['path'] as String? ?? '');
       case 'username':
@@ -529,12 +552,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
               // bar, like Apple's apps. Instagram keeps room at the bottom for
               // its own tab bar (which Insta hides), so content clears ours.
               WebViewWidget(controller: _web),
-              if (_progress < 100)
-                LinearProgressIndicator(
-                  value: _progress / 100,
-                  minHeight: 2,
-                  backgroundColor: Colors.transparent,
-                ),
+              _LoadingCover(visible: _loading, color: pageBg, dark: dark),
               if (_onReels && !_picking) _backButton(context),
               if (_picking) _pickerOverlay(),
               if (_locked) _LockView(onSettings: _openSettings),
@@ -837,6 +855,54 @@ class _Panel extends StatelessWidget {
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Page-coloured cover with a spinner, shown while a page loads. Fades out
+/// when the page is ready, and lets taps through while hidden.
+class _LoadingCover extends StatelessWidget {
+  const _LoadingCover({
+    required this.visible,
+    required this.color,
+    required this.dark,
+  });
+
+  final bool visible;
+  final Color color;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          // Appears at once, fades out gently.
+          duration: visible
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          child: ColoredBox(
+            color: color,
+            child: Center(
+              child: isIOS
+                  ? CupertinoActivityIndicator(
+                      radius: 14,
+                      color: dark ? Colors.white70 : null,
+                    )
+                  : const SizedBox.square(
+                      dimension: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: igBlueColor,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
