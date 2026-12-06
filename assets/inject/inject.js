@@ -397,10 +397,26 @@
       'maximum-scale=1, user-scalable=no',
   };
 
+  // Logging in must always stay possible: the logged-out start page puts
+  // "Open Instagram" / "Use the app" right next to the Log in button.
+  const LOGIN_CONTROLS = 'input, textarea, form, a[href*="/accounts/login"], ' +
+    'a[href*="/accounts/emailsignup"], a[href*="/accounts/signup"], button[type="submit"]';
+  const LOGIN_LABELS = ['log in', 'login', 'sign up', 'create new account', 'switch accounts'];
+
+  function holdsLogin(el) {
+    if (el.matches(LOGIN_CONTROLS) || el.querySelector(LOGIN_CONTROLS)) return true;
+    for (const b of el.querySelectorAll('button, [role="button"], a')) {
+      const t = (b.textContent || '').trim().toLowerCase();
+      if (LOGIN_LABELS.some((l) => t === l || t.startsWith(l + ' '))) return true;
+    }
+    return false;
+  }
+
   function markCore(el) {
-    if (!el || ['HTML', 'BODY', 'MAIN'].includes(el.tagName)) return;
-    if (el.querySelector('main, article')) return;
+    if (!el || ['HTML', 'BODY', 'MAIN'].includes(el.tagName)) return false;
+    if (el.querySelector('main, article') || holdsLogin(el)) return false;
     if (el.getAttribute('data-insta-core') !== 'hide') el.setAttribute('data-insta-core', 'hide');
+    return true;
   }
 
   function isFullWidthStrip(el, maxH) {
@@ -550,15 +566,19 @@
         if (btn) btn.click(); else markCore(dialog);
         return;
       }
-      // A banner: the full-width strip around the link.
+      // A banner: the full-width strip around the link. If that strip also
+      // holds the login buttons (logged-out start page), hide only the
+      // "use the app" button itself.
+      const button = el.closest('a, button, [role="button"]') || el;
       let node = el;
       for (let i = 0; node && i < 10; i++, node = node.parentElement) {
-        if (['BODY', 'HTML', 'MAIN', 'ARTICLE'].includes(node.tagName)) return;
+        if (['BODY', 'HTML', 'MAIN', 'ARTICLE'].includes(node.tagName)) break;
         if (isFullWidthStrip(node, 220)) {
-          markCore(node);
-          return;
+          if (markCore(node)) return;
+          break;
         }
       }
+      markCore(button);
     });
     coreTextIndex = null;
   }
